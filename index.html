@@ -88,6 +88,10 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 .del{width:34px;height:38px;border:0;background:transparent;color:var(--mute);font-size:18px}
 .paid{font-size:12px;display:flex;align-items:center;gap:4px;color:var(--mute)}.paid input{width:18px;height:18px}
 .r,.x{touch-action:pan-y;position:relative;background:var(--card)}
+.x.pg{background:#e3f5ec;box-shadow:0 0 0 6px #e3f5ec;border-radius:8px;border-bottom-color:transparent}
+.x.pg .fld{background:#e3f5ec;border-color:#4db896;color:#1d5c43;font-weight:500}
+.x.pg .paid{color:#1d5c43;font-weight:700}
+.paid input{accent-color:#4db896}
 .r.drag,.x.drag{z-index:2;box-shadow:0 4px 14px #0002;border-radius:12px}
 .toast{position:fixed;left:12px;right:12px;bottom:78px;z-index:20;background:#10282c;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between;box-shadow:0 8px 24px #0004;font-size:15px}
 .toast[hidden]{display:none}
@@ -386,7 +390,7 @@ function renderMes(){
   const n=showAll?30:Math.min(30,Math.max(15,m.ent.reduce((a,e,i)=>e.n||e.v?i+2:a,0)));
   $('entRows').innerHTML=m.ent.slice(0,n).map((e,i)=>`<div class="r${e.p?' pg':''}" data-sw="ent" data-i="${i}"><span class="i">${i+1}</span><input class="fld" type="text" data-p="m.${cur}.ent.${i}.n" value="${esc(e.n)}" placeholder="Aluno" aria-label="Aluno ${i+1}"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.ent.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor ${i+1}"><button class="chk${e.p?' on':''}" data-pay="${i}" aria-label="Pago" title="Pago?">✓</button></div>`).join('');
   $('entMore').style.display=n>=30?'none':'block';
-  const row=(k,e,i)=>`<div class="x" data-sw="${k}" data-i="${i}"><div class="n"><input class="fld" type="text" data-p="m.${cur}.${k}.${i}.n" value="${esc(e.n)}" placeholder="Nome" aria-label="Nome"><select class="fld" data-p="m.${cur}.${k}.${i}.c" aria-label="Categoria">${catOpts(e.c)}</select></div><div class="n"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.${k}.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor">${k==='fix'?`<label class="paid"><input type="checkbox" data-p="m.${cur}.fix.${i}.p"${e.p?' checked':''}>pago</label>`:''}</div><button class="del" data-del="${k}" data-i="${i}" aria-label="Remover">×</button></div>`;
+  const row=(k,e,i)=>`<div class="x${e.p?' pg':''}" data-sw="${k}" data-i="${i}"><div class="n"><input class="fld" type="text" data-p="m.${cur}.${k}.${i}.n" value="${esc(e.n)}" placeholder="Nome" aria-label="Nome"><select class="fld" data-p="m.${cur}.${k}.${i}.c" aria-label="Categoria">${catOpts(e.c)}</select></div><div class="n"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.${k}.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor">${k==='fix'?`<label class="paid"><input type="checkbox" data-p="m.${cur}.fix.${i}.p"${e.p?' checked':''}>pago</label>`:''}</div><button class="del" data-del="${k}" data-i="${i}" aria-label="Remover">×</button></div>`;
   $('fixRows').innerHTML=m.fix.map((e,i)=>row('fix',e,i)).join('')||'<p class="sub">Nenhum fixo ainda.</p>';
   $('varRows').innerHTML=m.vr.map((e,i)=>row('vr',e,i)).join('')||'<p class="sub">Nenhum variável ainda.</p>';
   $('bringEnt').hidden=cur===0;$('bringEnt').textContent='Trazer alunos de '+(cur>0?MESES[cur-1]:'');$('bringEnt').classList.remove('warn');bringArm=0;
@@ -474,6 +478,7 @@ function render(full=true){
 function setPath(p,val){const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++){if(o[k[i]]==null)o[k[i]]={};o=o[k[i]]}o[k[k.length-1]]=val}
 document.addEventListener('input',ev=>{
   const t=ev.target;
+  if(t.type==='checkbox'&&t.dataset.p){const x=t.closest('.x');if(x)x.classList.toggle('pg',t.checked)}
   if(t.dataset.p){setPath(t.dataset.p,t.type==='checkbox'?t.checked:(t.dataset.money!==undefined?parseBR(t.value):t.value));save();render(false);return}
   if(t.id==='cx0'){S.cx0=parseBR(t.value);save();numsMes();return}
   if(/^p[012]$/.test(t.id)){S.pct[+t.id[1]]=num(t.value);save();renderCfg()}
