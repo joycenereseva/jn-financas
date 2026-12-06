@@ -99,6 +99,9 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 .ebar{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%;order:4}
 .ebtn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--pet2);font-weight:700;font-size:14px}
 .ebtn.warn{background:#fdecea;border-color:#e86a4f;color:#8a2f1d}
+.ys{display:flex;align-items:center;gap:6px}.ys b{min-width:48px;text-align:center;font-size:17px}
+.ybtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--pet2);font-size:20px}
+.tabs .yr{flex:none;display:flex;align-items:center;padding:0 10px;font-weight:700;color:var(--pet2);font-size:14px}
 .add{margin-top:8px;width:100%;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--pet2);font-weight:700}
 .link{border:0;background:none;color:var(--pet2);font-weight:700;min-height:44px;padding:0}
 @media(min-width:720px){.fv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.seg.mob{display:none}.fv .card{display:block!important}}
@@ -124,6 +127,8 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 <style>
 .cx{display:grid;gap:4px}
 .cx .big2{font:700 clamp(30px,9vw,44px)/1.05 "DM Sans",sans-serif}
+
+.cx .in[hidden]{display:none}
 .cx .in{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center;margin-top:8px}
 .cx .in .fld{background:#ffffff1a;border-color:#ffffff55;color:#fff}
 .flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:#bfe3e0;margin-top:6px}
@@ -146,7 +151,7 @@ input[type=number].fld,.fld[data-money]{text-align:right}
     <div class="l" id="cxLbl">Salário deste mês</div>
     <div class="big2 num" id="cxVal">R$ 0,00</div>
     <div class="flow" id="cxFlow"></div>
-    <div class="in" id="cxIn" hidden><label for="cx0" style="font-size:14px">Quanto recebi em dezembro/2026 (salário de janeiro)</label><input class="fld" id="cx0" type="text" inputmode="decimal" data-money step="0.01" placeholder="0,00"></div>
+    <div class="in" id="cxIn" hidden><label for="cx0" style="font-size:14px" id="cxQ">Quanto recebi no mês anterior</label><input class="fld" id="cx0" type="text" inputmode="decimal" data-money step="0.01" placeholder="0,00"></div>
   </div>
 </section>
 
@@ -203,7 +208,7 @@ tr.go{cursor:pointer}tr.go:hover td{background:var(--soft)}
 </style>
 <div class="view" id="v-panorama">
 <section class="sec">
-  <header><h2>Panorama anual</h2><span class="sub">Toque num mês para abrir</span></header>
+  <header><h2 id="panT">Panorama anual</h2><div class="ys"><button class="ybtn" data-y="-1" aria-label="Ano anterior">‹</button><b class="yl"></b><button class="ybtn" data-y="1" aria-label="Próximo ano">›</button></div><span class="sub" style="flex-basis:100%">Toque num mês para abrir</span></header>
   <div class="card scroll"><table><thead><tr><th>Mês</th><th>Salário</th><th>Caixinha recebida</th><th>Gastos</th><th>Investido</th><th>Saldo</th></tr></thead><tbody id="anoBody"></tbody><tfoot id="anoFoot"></tfoot></table></div>
 </section>
 </div>
@@ -239,9 +244,9 @@ details summary{cursor:pointer;color:var(--pet2);font-weight:700;margin-top:10px
 </style>
 <div class="view" id="v-investimento">
 <section class="sec">
-  <header><h2>Investimentos e reservas</h2></header>
+  <header><h2>Investimentos e reservas</h2><div class="ys"><button class="ybtn" data-y="-1" aria-label="Ano anterior">‹</button><b class="yl"></b><button class="ybtn" data-y="1" aria-label="Próximo ano">›</button></div></header>
   <div class="duo">
-    <div class="card kpi dark"><div class="l">Total investido em 2027</div><div class="v num" id="ivTot">R$ 0,00</div></div>
+    <div class="card kpi dark"><div class="l">Total investido em <span class="yl"></span></div><div class="v num" id="ivTot">R$ 0,00</div></div>
     <div class="card kpi"><div class="l">Meta do ano (soma dos % de investir)</div><div class="v num" id="ivMeta">R$ 0,00</div></div>
   </div>
   <div class="card iv" id="ivList" style="margin-top:12px"></div>
@@ -351,13 +356,20 @@ for(const k in S.m){const m=S.m[k];if(m.inv!==undefined){if(num(m.inv)&&!S.inv[k
 const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof push==='function')push()};
 const $=id=>document.getElementById(id);
 let cur=0,view='mes',showAll=false;
+const AMIN=-12,AMAX=47;
+const mi=a=>((a%12)+12)%12, yr=a=>2027+Math.floor(a/12), mn=a=>MESES[mi(a)], ml=a=>mn(a)+'/'+yr(a);
+const hasEnt=m=>!!m&&m.ent.some(e=>e.n||num(e.v));
+function migrate(d){if(d.ver>=2)return d;d.cx=d.cx||{};if(d.cx0!==undefined&&d.cx0!==''){d.cx[0]=d.cx0}delete d.cx0;
+  for(const k of ['10','11']){const t=String(+k-12);if(d.m[k]&&hasEnt(d.m[k])||d.m[k]&&d.m[k].fix&&d.m[k].fix.length){if(!d.m[t]){d.m[t]=d.m[k];delete d.m[k]}}if(d.inv&&d.inv[k]&&!d.inv[t]){d.inv[t]=d.inv[k];delete d.inv[k]}}
+  d.ver=2;return d}
+S=migrate(S);S.cx=S.cx||{};
 const M=i=>S.m[i]||(S.m[i]=blankMonth());
 const invOf=i=>{const o=S.inv[i]||{};return num(o.r)+num(o.f)+num(o.v)};
 
 function calc(i){
   const m=S.m[i]||blankMonth(),all=[...m.fix,...m.vr];
   const prev=m.ent.reduce((a,e)=>a+num(e.v),0),rec=m.ent.reduce((a,e)=>a+(e.p?num(e.v):0),0);
-  const sal=i===0?num(S.cx0):(S.m[i-1]||blankMonth()).ent.reduce((a,e)=>a+(e.p?num(e.v):0),0);
+  const pm=S.m[i-1],sal=hasEnt(pm)?pm.ent.reduce((a,e)=>a+(e.p?num(e.v):0),0):num((S.cx||{})[i]);
   const tf=m.fix.reduce((a,e)=>a+num(e.v),0),tv=m.vr.reduce((a,e)=>a+num(e.v),0);
   const ess=all.filter(e=>!CATS[e.c]).reduce((a,e)=>a+num(e.v),0),des=all.filter(e=>CATS[e.c]===1).reduce((a,e)=>a+num(e.v),0);
   const inv=invOf(i),byCat={};all.forEach(e=>byCat[e.c]=(byCat[e.c]||0)+num(e.v));
@@ -365,19 +377,22 @@ function calc(i){
 }
 
 /* ---------- abas ---------- */
-const TABS=[['categorias','Categorias'],['panorama','Panorama anual'],['metas','Metas financeiras'],['investimento','Investimento'],null,...MESES.map((n,i)=>[SLUG[i],n]),null,['ajustes','Ajustes']];
-$('tabs').innerHTML=TABS.map(t=>t?`<a href="#${t[0]}" data-tab="${t[0]}">${t[1]}</a>`:'<span class="sep"></span>').join('');
+const BASE=[['categorias','Categorias'],['panorama','Panorama anual'],['metas','Metas financeiras'],['investimento','Investimento']];
+const slugOf=a=>SLUG[mi(a)]+'-'+yr(a);
+let TABS=[];
+function drawTabs(){const Y=yr(cur),b=(Y-2027)*12;TABS=[...BASE,null,...MESES.map((n,i)=>[slugOf(b+i),n]),null,['ajustes','Ajustes']];
+  $('tabs').innerHTML=TABS.map((t,k)=>t?`<a href="#${t[0]}" data-tab="${t[0]}">${t[1]}</a>`:(k===BASE.length?`<span class="sep"></span><span class="yr">${Y}</span>`:'<span class="sep"></span>')).join('')}
 function route(){
-  const h=location.hash.slice(1);
-  const mi=SLUG.indexOf(h);
-  if(mi>=0){view='mes';if(mi!==cur){cur=mi;showAll=false}}
+  const h=location.hash.slice(1),mm=h.match(/^([a-z]+)(?:-(\d{4}))?$/),si=mm?SLUG.indexOf(mm[1]):-1;
+  if(si>=0){view='mes';const a=Math.max(AMIN,Math.min(AMAX,((mm[2]?+mm[2]:yr(cur))-2027)*12+si));if(a!==cur){cur=a;showAll=false}}
   else if(['categorias','panorama','metas','investimento','ajustes'].includes(h))view=h;
   else{view='mes'}
+  drawTabs();document.querySelectorAll('.yl').forEach(e=>e.textContent=yr(cur));$('panT').textContent='Panorama '+yr(cur);
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
-  const active=view==='mes'?SLUG[cur]:view;
+  const active=view==='mes'?slugOf(cur):view;
   document.querySelectorAll('.tabs a').forEach(a=>{const on=a.dataset.tab===active;a.classList.toggle('on',on);if(on)a.scrollIntoView({inline:'center',block:'nearest'})});
   $('arr').hidden=view!=='mes';
-  $('vt').textContent=view==='mes'?MESES[cur]+' 2027':TABS.find(t=>t&&t[0]===view)[1];
+  $('vt').textContent=view==='mes'?mn(cur)+' '+yr(cur):TABS.find(t=>t&&t[0]===view)[1];
   render();window.scrollTo(0,0);
 }
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
@@ -393,20 +408,20 @@ function renderMes(){
   const row=(k,e,i)=>`<div class="x${e.p?' pg':''}" data-sw="${k}" data-i="${i}"><div class="n"><input class="fld" type="text" data-p="m.${cur}.${k}.${i}.n" value="${esc(e.n)}" placeholder="Nome" aria-label="Nome"><select class="fld" data-p="m.${cur}.${k}.${i}.c" aria-label="Categoria">${catOpts(e.c)}</select></div><div class="n"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.${k}.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor">${k==='fix'?`<label class="paid"><input type="checkbox" data-p="m.${cur}.fix.${i}.p"${e.p?' checked':''}>pago</label>`:''}</div><button class="del" data-del="${k}" data-i="${i}" aria-label="Remover">×</button></div>`;
   $('fixRows').innerHTML=m.fix.map((e,i)=>row('fix',e,i)).join('')||'<p class="sub">Nenhum fixo ainda.</p>';
   $('varRows').innerHTML=m.vr.map((e,i)=>row('vr',e,i)).join('')||'<p class="sub">Nenhum variável ainda.</p>';
-  $('bringEnt').hidden=cur===0;$('bringEnt').textContent='Trazer alunos de '+(cur>0?MESES[cur-1]:'');$('bringEnt').classList.remove('warn');bringArm=0;
-  $('copyPrev').hidden=cur===0;$('copyPrev').textContent='Trazer fixos de '+(cur>0?MESES[cur-1]:'');$('copyPrev').style.color='';fixArm=0;
+  $('bringEnt').hidden=cur<=AMIN;$('bringEnt').textContent='Trazer alunos de '+mn(cur-1);$('bringEnt').classList.remove('warn');bringArm=0;
+  $('copyPrev').hidden=cur<=AMIN;$('copyPrev').textContent='Trazer fixos de '+mn(cur-1);$('copyPrev').style.color='';fixArm=0;
   fmtMoney();
 }
 function numsMes(){
   const c=calc(cur),[p0,p1,p2]=S.pct,lim=[c.sal*p0/100,c.sal*p1/100,c.sal*p2/100],laz=lim[1]-c.des;
-  const nx=cur<11?MESES[cur+1]:'Janeiro/2028',pv=cur>0?MESES[cur-1]:'Dezembro/2026';
+  const nx=yr(cur+1)!==yr(cur)?ml(cur+1):mn(cur+1),pv=yr(cur-1)!==yr(cur)?ml(cur-1):mn(cur-1);
   $('salLbl').textContent='Caixinha de '+nx+' (recebido)';
   $('salTot').textContent=brl(c.rec);$('salBar').style.width=(c.prev?Math.min(100,c.rec/c.prev*100):0)+'%';
   $('salRec').textContent=`de ${brl(c.prev)} previstos · falta receber ${brl(Math.max(0,c.prev-c.rec))}`;
-  $('cxLbl').textContent='Salário de '+MESES[cur];
+  $('cxLbl').textContent='Salário de '+mn(cur);
   $('cxVal').textContent=brl(c.sal);
-  $('cxFlow').innerHTML=`<span>Recebido em <b>${esc(pv.toLowerCase())}</b></span><span>→</span><span>paga <b>${esc(MESES[cur].toLowerCase())}</b></span><span>·</span><span>Recebido agora → paga <b>${esc(nx.toLowerCase())}</b></span>`;
-  $('cxIn').hidden=cur!==0;if(cur===0&&document.activeElement!==$('cx0'))$('cx0').value=S.cx0??'';
+  $('cxFlow').innerHTML=`<span>Recebido em <b>${esc(pv.toLowerCase())}</b></span><span>→</span><span>paga <b>${esc(mn(cur).toLowerCase())}</b></span><span>·</span><span>Recebido agora → paga <b>${esc(nx.toLowerCase())}</b></span>`;
+  const noPrev=!hasEnt(S.m[cur-1]);$('cxIn').hidden=!noPrev;$('cxQ').textContent='Quanto recebi em '+pv.toLowerCase()+' (salário de '+mn(cur).toLowerCase()+')';if(noPrev&&document.activeElement!==$('cx0'))$('cx0').value=S.cx[cur]??'';
   const m=M(cur);$('entCount').textContent=`${m.ent.filter(e=>e.n).length} alunos · ${m.ent.filter(e=>e.p).length} pagos`;
   $('tFix').textContent=brl(c.tf);$('tVar').textContent=brl(c.tv);$('tGas').textContent=brl(c.gas);
   $('tInv').textContent=c.inv?`+ ${brl(c.inv)} investido`:'';$('tSal').textContent=brl(c.saldo);
@@ -433,7 +448,7 @@ function numsMes(){
 /* ---------- outras abas ---------- */
 function renderPanorama(){
   let T={sal:0,rec:0,gas:0,inv:0,saldo:0};
-  $('anoBody').innerHTML=MESES.map((n,i)=>{const k=calc(i);for(const x in T)T[x]+=k[x];return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.sal)}</td><td class="num">${brl(k.rec)}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.inv)}</td><td class="num ${k.saldo<0?'neg':'pos'}">${brl(k.saldo)}</td></tr>`}).join('');
+  const B=(yr(cur)-2027)*12;$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.sal)}</td><td class="num">${brl(k.rec)}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.inv)}</td><td class="num ${k.saldo<0?'neg':'pos'}">${brl(k.saldo)}</td></tr>`}).join('');
   $('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.sal)}</td><td class="num">${brl(T.rec)}</td><td class="num">${brl(T.gas)}</td><td class="num">${brl(T.inv)}</td><td class="num ${T.saldo<0?'neg':'pos'}">${brl(T.saldo)}</td></tr>`;
 }
 function renderMetas(full){
@@ -448,13 +463,14 @@ function renderMetas(full){
   if(!full)S.metas.forEach((t,j)=>{const g=t.ap.reduce((a,v)=>a+num(v),0),el=document.querySelector(`[data-mp="${j}"]`);if(el)el.textContent=`${brl(g)} guardado${num(t.alvo)?` · ${Math.round(Math.min(100,g/num(t.alvo)*100))}% · falta ${brl(Math.max(0,num(t.alvo)-g))}`:''}`;const b=el&&el.previousElementSibling.firstChild;if(b)b.style.width=(num(t.alvo)?Math.min(100,g/num(t.alvo)*100):0)+'%'});
 }
 function renderInv(full){
-  if(full)$('ivList').innerHTML=MESES.map((n,i)=>{const o=S.inv[i]||{};return `<div class="ivr"><b>${n}</b><span class="num" data-it="${i}">${brl(invOf(i))}</span><div class="g">
+  const B=(yr(cur)-2027)*12;
+  if(full)$('ivList').innerHTML=MESES.map((n,j)=>{const i=B+j,o=S.inv[i]||{};return `<div class="ivr"><b>${n}</b><span class="num" data-it="${i}">${brl(invOf(i))}</span><div class="g">
     <label>Reserva<input class="fld" type="text" inputmode="decimal" data-money data-p="inv.${i}.r" value="${esc(o.r)}" placeholder="0"></label>
     <label>Renda fixa<input class="fld" type="text" inputmode="decimal" data-money data-p="inv.${i}.f" value="${esc(o.f)}" placeholder="0"></label>
     <label>Renda variável<input class="fld" type="text" inputmode="decimal" data-money data-p="inv.${i}.v" value="${esc(o.v)}" placeholder="0"></label>
     <label>Data<input class="fld" type="date" data-p="inv.${i}.d" value="${esc(o.d)}"></label></div></div>`}).join('');
-  else MESES.forEach((n,i)=>{const el=document.querySelector(`[data-it="${i}"]`);if(el)el.textContent=brl(invOf(i))});
-  let t=0,mt=0;MESES.forEach((n,i)=>{t+=invOf(i);mt+=calc(i).sal*S.pct[2]/100});
+  else MESES.forEach((n,j)=>{const i=B+j,el=document.querySelector(`[data-it="${i}"]`);if(el)el.textContent=brl(invOf(i))});
+  let t=0,mt=0;MESES.forEach((n,j)=>{const i=B+j;t+=invOf(i);mt+=calc(i).sal*S.pct[2]/100});
   $('ivTot').textContent=brl(t);$('ivMeta').textContent=brl(mt);
 }
 function renderCats(){$('catDef').innerHTML=CATL.map(([n,e,d])=>`<div class="it"><i class="dot" style="background:${COL[n]};margin-top:5px"></i><div><div class="nm">${esc(n)} <span class="tag">${e?'desejo':'essencial'}</span></div><div class="sub">${esc(d)}</div></div></div>`).join('')}
@@ -480,12 +496,13 @@ document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.type==='checkbox'&&t.dataset.p){const x=t.closest('.x');if(x)x.classList.toggle('pg',t.checked)}
   if(t.dataset.p){setPath(t.dataset.p,t.type==='checkbox'?t.checked:(t.dataset.money!==undefined?parseBR(t.value):t.value));save();render(false);return}
-  if(t.id==='cx0'){S.cx0=parseBR(t.value);save();numsMes();return}
+  if(t.id==='cx0'){S.cx[cur]=parseBR(t.value);save();numsMes();return}
   if(/^p[012]$/.test(t.id)){S.pct[+t.id[1]]=num(t.value);save();renderCfg()}
 });
 document.addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.open!==undefined){S.metas[+d.dataset.open].open=d.open;save()}},true);
 document.addEventListener('click',ev=>{
-  const tr=ev.target.closest('tr[data-month]');if(tr){go(SLUG[+tr.dataset.month]);return}
+  const tr=ev.target.closest('tr[data-month]');if(tr){go(slugOf(+tr.dataset.month));return}
+  const yb=ev.target.closest('[data-y]');if(yb){const a=Math.max(AMIN,Math.min(AMAX,cur+12*(+yb.dataset.y)));if(a!==cur){cur=a;route()}return}
   if(Date.now()-swiped<400){ev.preventDefault();return}
   const b=ev.target.closest('button');if(!b)return;
   const m=M(cur);
@@ -512,33 +529,33 @@ function swEnd(){if(!sw)return;const s=sw;sw=null;if(!s.on)return;swiped=Date.no
   else{s.r.style.transition='transform .2s,opacity .2s';s.r.style.transform='';s.r.style.opacity='';setTimeout(()=>{s.r.style.transition=''},220)}}
 document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
 $('packEnt').onclick=()=>{const m=M(cur),u=snap(),a=m.ent.filter(e=>e.n||num(e.v)),gone=30-a.length-m.ent.slice(a.length).filter(e=>!e.n&&!num(e.v)).length;m.ent=fillEnt(a);save();render();toast('Linhas vazias removidas',u)};
-$('bringEnt').onclick=()=>{if(cur===0)return;const p=S.m[cur-1],src=p?p.ent.filter(e=>e.n||num(e.v)):[];
-  if(!src.length){toast(MESES[cur-1]+' não tem alunos lançados');return}
+$('bringEnt').onclick=()=>{if(cur<=AMIN)return;const p=S.m[cur-1],src=p?p.ent.filter(e=>e.n||num(e.v)):[];
+  if(!src.length){toast(mn(cur-1)+' não tem alunos lançados');return}
   const m=M(cur),has=m.ent.some(e=>e.n||num(e.v));
-  if(has&&!bringArm){bringArm=1;$('bringEnt').classList.add('warn');$('bringEnt').textContent='Toque de novo para substituir os alunos de '+MESES[cur];setTimeout(()=>{if(bringArm){bringArm=0;renderMes()}},5000);return}
-  bringArm=0;const u=snap();m.ent=fillEnt(src.map(e=>({n:e.n,v:e.v,p:false})));showAll=false;save();render();toast(src.length+' alunos trazidos de '+MESES[cur-1]+' (sem ✓)',u)};
+  if(has&&!bringArm){bringArm=1;$('bringEnt').classList.add('warn');$('bringEnt').textContent='Toque de novo para substituir os alunos de '+mn(cur);setTimeout(()=>{if(bringArm){bringArm=0;renderMes()}},5000);return}
+  bringArm=0;const u=snap();m.ent=fillEnt(src.map(e=>({n:e.n,v:e.v,p:false})));showAll=false;save();render();toast(src.length+' alunos trazidos de '+mn(cur-1)+' (sem ✓)',u)};
 $('addFix').onclick=()=>{M(cur).fix.push({n:'',c:'Moradia',v:'',p:false});save();render()};
 $('addVar').onclick=()=>{M(cur).vr.push({n:'',c:'Lazer',v:''});save();render()};
 $('addMeta').onclick=()=>{S.metas.push({n:'',alvo:'',data:'',ap:Array(12).fill(''),open:true});save();render()};
-$('copyPrev').onclick=()=>{if(cur===0)return;const p=S.m[cur-1],src=p?p.fix.filter(e=>e.n||num(e.v)):[];
-  if(!src.length){toast(MESES[cur-1]+' não tem fixos lançados');return}
-  const m=M(cur);if(m.fix.length&&!fixArm){fixArm=1;$('copyPrev').textContent='Toque de novo para substituir os fixos de '+MESES[cur];$('copyPrev').style.color='#c0472f';setTimeout(()=>{if(fixArm){fixArm=0;renderMes()}},5000);return}
-  fixArm=0;const u=snap();m.fix=src.map(e=>({n:e.n,c:e.c,v:e.v,p:false}));save();render();toast(src.length+' fixos trazidos de '+MESES[cur-1]+' (sem "pago")',u)};
-$('prev').onclick=()=>{if(cur>0)go(SLUG[cur-1])};
-$('next').onclick=()=>{if(cur<11)go(SLUG[cur+1])};
+$('copyPrev').onclick=()=>{if(cur<=AMIN)return;const p=S.m[cur-1],src=p?p.fix.filter(e=>e.n||num(e.v)):[];
+  if(!src.length){toast(mn(cur-1)+' não tem fixos lançados');return}
+  const m=M(cur);if(m.fix.length&&!fixArm){fixArm=1;$('copyPrev').textContent='Toque de novo para substituir os fixos de '+mn(cur);$('copyPrev').style.color='#c0472f';setTimeout(()=>{if(fixArm){fixArm=0;renderMes()}},5000);return}
+  fixArm=0;const u=snap();m.fix=src.map(e=>({n:e.n,c:e.c,v:e.v,p:false}));save();render();toast(src.length+' fixos trazidos de '+mn(cur-1)+' (sem "pago")',u)};
+$('prev').onclick=()=>{if(cur>AMIN)go(slugOf(cur-1))};
+$('next').onclick=()=>{if(cur<AMAX)go(slugOf(cur+1))};
 $('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('bkMsg').textContent='Copiado.'}catch(e){$('bk').select();$('bkMsg').textContent='Selecionado: copie manualmente.'}};
-$('bkLoad').onclick=()=>{try{const d=JSON.parse($('bk').value);if(!d.m)throw 0;S=d;S.inv=S.inv||{};S.metas=S.metas||[];save();$('bkMsg').textContent='Restaurado.';render()}catch(e){$('bkMsg').textContent='Texto de backup inválido.'}};
+$('bkLoad').onclick=()=>{try{const d=JSON.parse($('bk').value);if(!d.m)throw 0;S=migrate(d);S.inv=S.inv||{};S.metas=S.metas||[];S.cx=S.cx||{};save();$('bkMsg').textContent='Restaurado.';render()}catch(e){$('bkMsg').textContent='Texto de backup inválido.'}};
 
-const td=new Date();if(td.getFullYear()===2027)cur=td.getMonth();
-if(!location.hash){try{history.replaceState(null,'','#'+SLUG[cur])}catch(e){}}
+const td=new Date();cur=Math.max(AMIN,Math.min(AMAX,(td.getFullYear()-2027)*12+td.getMonth()));
+if(!location.hash){try{history.replaceState(null,'','#'+slugOf(cur))}catch(e){}}
 route();
 
 /* ---------- nuvem (Google Apps Script) ---------- */
 const CK='jnfin2027nuvem';
 let NV={};try{NV=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
 const nv=(t,err)=>{$('nv').textContent=t;$('nv').classList.toggle('err',!!err)};
-const resumo=()=>MESES.map((n,i)=>{const k=calc(i);return [n,k.sal,k.rec,k.tf,k.tv,k.gas,invOf(i),k.saldo]});
-const adopt=d=>{S=d;S.inv=S.inv||{};S.metas=S.metas||[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()};
+const resumo=()=>{const B=(yr(cur)-2027)*12;return MESES.map((n,j)=>{const i=B+j,k=calc(i);return [n+'/'+yr(i),k.sal,k.rec,k.tf,k.tv,k.gas,invOf(i),k.saldo]})};
+const adopt=d=>{S=migrate(d);S.inv=S.inv||{};S.metas=S.metas||[];S.cx=S.cx||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()};
 let tmr=null,busy=false,again=false;
 async function send(){
   if(!NV.url)return;
