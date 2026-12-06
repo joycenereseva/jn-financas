@@ -390,6 +390,7 @@ function renderMes(){
   $('fixRows').innerHTML=m.fix.map((e,i)=>row('fix',e,i)).join('')||'<p class="sub">Nenhum fixo ainda.</p>';
   $('varRows').innerHTML=m.vr.map((e,i)=>row('vr',e,i)).join('')||'<p class="sub">Nenhum variável ainda.</p>';
   $('bringEnt').hidden=cur===0;$('bringEnt').textContent='Trazer alunos de '+(cur>0?MESES[cur-1]:'');$('bringEnt').classList.remove('warn');bringArm=0;
+  $('copyPrev').hidden=cur===0;$('copyPrev').textContent='Trazer fixos de '+(cur>0?MESES[cur-1]:'');$('copyPrev').style.color='';fixArm=0;
   fmtMoney();
 }
 function numsMes(){
@@ -491,7 +492,7 @@ document.addEventListener('click',ev=>{
 });
 $('entMore').onclick=()=>{showAll=true;renderMes()};
 /* ---------- desfazer, arrastar para apagar, trazer alunos ---------- */
-let undoFn=null,tT=null,swiped=0,bringArm=0,sw=null;
+let undoFn=null,tT=null,swiped=0,bringArm=0,fixArm=0,sw=null;
 function toast(msg,undo){$('tMsg').textContent=msg;undoFn=undo||null;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('toast').hidden=true;undoFn=null},7000)}
 $('tUndo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true};
 function snap(){const k=cur,s=JSON.stringify(M(cur));return ()=>{S.m[k]=JSON.parse(s);save();render()}}
@@ -514,7 +515,10 @@ $('bringEnt').onclick=()=>{if(cur===0)return;const p=S.m[cur-1],src=p?p.ent.filt
 $('addFix').onclick=()=>{M(cur).fix.push({n:'',c:'Moradia',v:'',p:false});save();render()};
 $('addVar').onclick=()=>{M(cur).vr.push({n:'',c:'Lazer',v:''});save();render()};
 $('addMeta').onclick=()=>{S.metas.push({n:'',alvo:'',data:'',ap:Array(12).fill(''),open:true});save();render()};
-$('copyPrev').onclick=()=>{const p=S.m[cur-1];if(!p)return;const m=M(cur);m.fix=p.fix.map(e=>({...e,p:false}));if(!m.ent.some(e=>e.n))m.ent=p.ent.map(e=>({...e,p:false}));save();render()};
+$('copyPrev').onclick=()=>{if(cur===0)return;const p=S.m[cur-1],src=p?p.fix.filter(e=>e.n||num(e.v)):[];
+  if(!src.length){toast(MESES[cur-1]+' não tem fixos lançados');return}
+  const m=M(cur);if(m.fix.length&&!fixArm){fixArm=1;$('copyPrev').textContent='Toque de novo para substituir os fixos de '+MESES[cur];$('copyPrev').style.color='#c0472f';setTimeout(()=>{if(fixArm){fixArm=0;renderMes()}},5000);return}
+  fixArm=0;const u=snap();m.fix=src.map(e=>({n:e.n,c:e.c,v:e.v,p:false}));save();render();toast(src.length+' fixos trazidos de '+MESES[cur-1]+' (sem "pago")',u)};
 $('prev').onclick=()=>{if(cur>0)go(SLUG[cur-1])};
 $('next').onclick=()=>{if(cur<11)go(SLUG[cur+1])};
 $('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('bkMsg').textContent='Copiado.'}catch(e){$('bk').select();$('bkMsg').textContent='Selecionado: copie manualmente.'}};
