@@ -72,8 +72,12 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 .sal{position:sticky;top:0;z-index:5}
 @media(min-width:720px){.ent{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.sal{top:12px;align-self:start}}
 .rows{display:grid;gap:6px}
-.r{display:grid;grid-template-columns:22px minmax(0,1fr) 118px 44px;gap:6px;align-items:center}
+.r{display:grid;grid-template-columns:30px minmax(0,1fr) 118px 44px;gap:6px;align-items:center}
 .r .i{font-size:12px;color:var(--mute);text-align:right}
+.h{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;color:var(--mute);display:flex;align-items:center;justify-content:center;min-height:42px;font-size:16px}
+.r .h{justify-content:flex-end;gap:1px;font-size:12px}.r .h::before{content:"⠿";font-size:13px;opacity:.55;margin-right:2px}
+.mv{z-index:5;box-shadow:0 8px 22px #0003;border-radius:12px;transition:none!important}
+.shift{transition:transform .15s}
 .chk{width:44px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px;color:var(--mute)}
 .chk.on{background:var(--mint);border-color:var(--mint);color:#fff}
 .more{margin-top:8px;width:100%;height:44px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mute)}
@@ -82,7 +86,15 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 .seg button{flex:1;height:40px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-weight:500}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
 .fv{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.x{display:grid;grid-template-columns:minmax(0,1fr) 92px 34px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.x{display:grid;grid-template-columns:20px minmax(0,1fr) 34px 104px 44px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.x.vr{grid-template-columns:20px minmax(0,1fr) 34px 104px}
+.x .chk{height:38px}
+.catsel{padding:0!important;color:transparent;text-shadow:none;-webkit-appearance:none;appearance:none;cursor:pointer;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%231a6973%27 stroke-width=%272%27/%3E%3C/svg%3E") center/12px 8px no-repeat}
+.catsel option{color:#10282c}
+.x .catsel{color:transparent!important;font-weight:400!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%231a6973%27 stroke-width=%272%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center!important;background-size:12px 8px!important}
+.subs{margin-top:12px;padding:12px;border-radius:12px;background:var(--soft);display:grid;gap:2px}
+.subs .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.subs .sub{font-size:13px}
 .x:last-child{border-bottom:0}.x .n{display:grid;gap:4px}
 .x .fld{height:38px;font-size:15px;padding:0 8px}
 .del{width:34px;height:38px;border:0;background:transparent;color:var(--mute);font-size:18px}
@@ -163,7 +175,7 @@ input[type=number].fld,.fld[data-money]{text-align:right}
   </div>
   <div class="seg mob"><button class="on" data-t="fix">Fixos</button><button data-t="var">Variáveis</button></div>
   <div class="fv">
-    <div class="card" id="cFix"><h3>Gastos fixos</h3><div id="fixRows"></div><button class="add" id="addFix">+ Adicionar fixo</button></div>
+    <div class="card" id="cFix"><h3>Gastos fixos</h3><div id="fixRows"></div><button class="add" id="addFix">+ Adicionar fixo</button><div class="subs"><div class="t"><span>Só assinaturas</span><span class="num" id="tSub">R$ 0,00</span></div><div class="sub" id="tSubL">Nenhuma assinatura neste mês.</div></div></div>
     <div class="card" id="cVar" style="display:none"><h3>Gastos variáveis</h3><div id="varRows"></div><button class="add" id="addVar">+ Adicionar variável</button></div>
   </div>
 </section>
@@ -403,9 +415,9 @@ const catOpts=sel=>CATL.map(([c])=>`<option${c===sel?' selected':''}>${esc(c)}</
 function renderMes(){
   const m=M(cur);
   const n=showAll?30:Math.min(30,Math.max(15,m.ent.reduce((a,e,i)=>e.n||e.v?i+2:a,0)));
-  $('entRows').innerHTML=m.ent.slice(0,n).map((e,i)=>`<div class="r${e.p?' pg':''}" data-sw="ent" data-i="${i}"><span class="i">${i+1}</span><input class="fld" type="text" data-p="m.${cur}.ent.${i}.n" value="${esc(e.n)}" placeholder="Aluno" aria-label="Aluno ${i+1}"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.ent.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor ${i+1}"><button class="chk${e.p?' on':''}" data-pay="${i}" aria-label="Pago" title="Pago?">✓</button></div>`).join('');
+  $('entRows').innerHTML=m.ent.slice(0,n).map((e,i)=>`<div class="r${e.p?' pg':''}" data-sw="ent" data-i="${i}"><span class="h i" aria-label="Segure e arraste para mover">${i+1}</span><input class="fld" type="text" data-p="m.${cur}.ent.${i}.n" value="${esc(e.n)}" placeholder="Aluno" aria-label="Aluno ${i+1}"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.ent.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor ${i+1}"><button class="chk${e.p?' on':''}" data-pay="${i}" aria-label="Pago" title="Pago?">✓</button></div>`).join('');
   $('entMore').style.display=n>=30?'none':'block';
-  const row=(k,e,i)=>`<div class="x${e.p?' pg':''}" data-sw="${k}" data-i="${i}"><div class="n"><input class="fld" type="text" data-p="m.${cur}.${k}.${i}.n" value="${esc(e.n)}" placeholder="Nome" aria-label="Nome"><select class="fld" data-p="m.${cur}.${k}.${i}.c" aria-label="Categoria">${catOpts(e.c)}</select></div><div class="n"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.${k}.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor">${k==='fix'?`<label class="paid"><input type="checkbox" data-p="m.${cur}.fix.${i}.p"${e.p?' checked':''}>pago</label>`:''}</div><button class="del" data-del="${k}" data-i="${i}" aria-label="Remover">×</button></div>`;
+  const row=(k,e,i)=>`<div class="x ${k}${e.p?' pg':''}" data-sw="${k}" data-i="${i}"><span class="h" aria-label="Segure e arraste para mover">⠿</span><input class="fld" type="text" data-p="m.${cur}.${k}.${i}.n" value="${esc(e.n)}" placeholder="Nome" aria-label="Nome"><select class="fld catsel" data-p="m.${cur}.${k}.${i}.c" aria-label="Categoria: ${esc(e.c)}" title="${esc(e.c)}" style="box-shadow:inset 4px 0 0 ${COL[e.c]||'#999'}">${catOpts(e.c)}</select><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.${k}.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor">${k==='fix'?`<button class="chk${e.p?' on':''}" data-payx="${i}" aria-label="Pago" title="Pago?">✓</button>`:''}</div>`;
   $('fixRows').innerHTML=m.fix.map((e,i)=>row('fix',e,i)).join('')||'<p class="sub">Nenhum fixo ainda.</p>';
   $('varRows').innerHTML=m.vr.map((e,i)=>row('vr',e,i)).join('')||'<p class="sub">Nenhum variável ainda.</p>';
   $('bringEnt').hidden=cur<=AMIN;$('bringEnt').textContent='Trazer alunos de '+mn(cur-1);$('bringEnt').classList.remove('warn');bringArm=0;
@@ -423,7 +435,7 @@ function numsMes(){
   $('cxFlow').innerHTML=`<span>Recebido em <b>${esc(pv.toLowerCase())}</b></span><span>→</span><span>paga <b>${esc(mn(cur).toLowerCase())}</b></span><span>·</span><span>Recebido agora → paga <b>${esc(nx.toLowerCase())}</b></span>`;
   const noPrev=!hasEnt(S.m[cur-1]);$('cxIn').hidden=!noPrev;$('cxQ').textContent='Quanto recebi em '+pv.toLowerCase()+' (salário de '+mn(cur).toLowerCase()+')';if(noPrev&&document.activeElement!==$('cx0'))$('cx0').value=S.cx[cur]??'';
   const m=M(cur);$('entCount').textContent=`${m.ent.filter(e=>e.n).length} alunos · ${m.ent.filter(e=>e.p).length} pagos`;
-  $('tFix').textContent=brl(c.tf);$('tVar').textContent=brl(c.tv);$('tGas').textContent=brl(c.gas);
+  $('tFix').textContent=brl(c.tf);{const sb=[...M(cur).fix,...M(cur).vr].filter(e=>e.c==='Assinaturas'&&(e.n||num(e.v)));$('tSub').textContent=brl(sb.reduce((a,e)=>a+num(e.v),0))+' /mês';$('tSubL').textContent=sb.length?sb.map(e=>e.n||'sem nome').join(' · '):'Nenhuma assinatura neste mês.'}$('tVar').textContent=brl(c.tv);$('tGas').textContent=brl(c.gas);
   $('tInv').textContent=c.inv?`+ ${brl(c.inv)} investido`:'';$('tSal').textContent=brl(c.saldo);
   // pizza
   const cats=Object.entries(c.byCat).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]),tot=cats.reduce((a,e)=>a+e[1],0);
@@ -507,6 +519,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   const m=M(cur);
   if(b.dataset.go)go(b.dataset.go);
+  else if(b.dataset.payx!==undefined){const e=m.fix[+b.dataset.payx];e.p=!e.p;save();b.classList.toggle('on',e.p);b.closest('.x').classList.toggle('pg',e.p);numsMes()}
   else if(b.dataset.pay!==undefined){const e=m.ent[+b.dataset.pay];e.p=!e.p;save();b.classList.toggle('on',e.p);b.closest('.r').classList.toggle('pg',e.p);numsMes()}
   else if(b.dataset.del){m[b.dataset.del].splice(+b.dataset.i,1);save();render()}
   else if(b.dataset.delmeta!==undefined){S.metas.splice(+b.dataset.delmeta,1);save();render()}
@@ -520,7 +533,20 @@ $('tUndo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true};
 function snap(){const k=cur,s=JSON.stringify(M(cur));return ()=>{S.m[k]=JSON.parse(s);save();render()}}
 const fillEnt=a=>{a=a.slice(0,30);while(a.length<30)a.push({n:'',v:'',p:false});return a};
 function delRow(k,i){const m=M(cur),u=snap(),nm=(m[k][i]||{}).n;m[k].splice(i,1);if(k==='ent')m.ent=fillEnt(m.ent);save();render();toast((nm?nm:'Linha')+' apagada',u)}
-document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-sw]');if(!r||e.button>0)return;sw={r,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId}});
+let dg=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.h');if(!h||e.button>0)return;const r=h.closest('[data-sw]');if(!r)return;
+  const rows=[...r.parentElement.querySelectorAll(':scope>[data-sw]')],i=rows.indexOf(r);if(i<0)return;
+  const tops=rows.map(x=>x.getBoundingClientRect().top),step=rows.length>1?(tops[1]-tops[0]):r.offsetHeight;
+  dg={r,rows,i,t:i,y0:e.clientY,step,id:e.pointerId,k:r.dataset.sw};try{h.setPointerCapture(e.pointerId)}catch(x){}
+  r.classList.add('mv');rows.forEach(x=>{if(x!==r)x.classList.add('shift')});if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();e.preventDefault()},true);
+document.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const dy=e.clientY-dg.y0;dg.r.style.transform='translateY('+dy+'px)';
+  const t=Math.max(0,Math.min(dg.rows.length-1,dg.i+Math.round(dy/dg.step)));dg.t=t;
+  dg.rows.forEach((x,j)=>{if(x===dg.r)return;let o=0;if(dg.i<j&&j<=t)o=-dg.step;else if(t<=j&&j<dg.i)o=dg.step;x.style.transform=o?'translateY('+o+'px)':''});e.preventDefault()},{passive:false});
+function dgEnd(){if(!dg)return;const d=dg;dg=null;swiped=Date.now();d.rows.forEach(x=>{x.style.transform='';x.classList.remove('shift','mv')});
+  if(d.t!==d.i){const a=M(cur)[d.k],u=snap();const [it]=a.splice(d.i,1);a.splice(d.t,0,it);save();render();toast((it.n||'Linha')+' movida',u)}}
+document.addEventListener('pointerup',dgEnd);document.addEventListener('pointercancel',dgEnd);
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('catsel'))renderMes()});
+document.addEventListener('pointerdown',e=>{if(dg||e.target.closest('.h'))return;const r=e.target.closest('[data-sw]');if(!r||e.button>0)return;sw={r,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId}});
 document.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
   if(!sw.on){if(dx<-14&&Math.abs(dx)>Math.abs(dy)*1.5){sw.on=true;sw.r.classList.add('drag');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}else if(Math.abs(dy)>14||dx>14){sw=null;return}else return}
   sw.dx=Math.min(0,dx);sw.r.style.transform='translateX('+sw.dx+'px)';sw.r.style.opacity=String(Math.max(.25,1+sw.dx/260));e.preventDefault()},{passive:false});
