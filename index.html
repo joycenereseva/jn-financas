@@ -221,7 +221,22 @@ tr.go{cursor:pointer}tr.go:hover td{background:var(--soft)}
 <div class="view" id="v-panorama">
 <section class="sec">
   <header><h2 id="panT">Panorama anual</h2><div class="ys"><button class="ybtn" data-y="-1" aria-label="Ano anterior">‹</button><b class="yl"></b><button class="ybtn" data-y="1" aria-label="Próximo ano">›</button></div><span class="sub" style="flex-basis:100%">Toque num mês para abrir</span></header>
-  <div class="card scroll"><table><thead><tr><th>Mês</th><th>Salário</th><th>Caixinha recebida</th><th>Gastos</th><th>Investido</th><th>Saldo</th></tr></thead><tbody id="anoBody"></tbody><tfoot id="anoFoot"></tfoot></table></div>
+  <style>
+.pan{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:900px){.pan{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.pt th{color:#fff;font-weight:700;text-align:center!important;padding:8px 6px}
+.pt th.m{background:#3d6fd1}.pt th.g{background:#e06666}.pt th.e{background:#6aa84f}.pt th.d{background:#3d6fd1}
+.pt td{border-bottom:1px dotted var(--line)}
+@media(max-width:600px){.pt{font-size:12.5px}.pt td,.pt th{padding:7px 3px}}
+.chart h3{font-size:18px;margin:0 0 4px}
+.lg{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pfig2{position:relative;height:clamp(260px,42vw,420px)}.pfig2 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pfig2 text{font:11px "DM Sans",sans-serif;fill:var(--mute)}
+</style>
+  <div class="pan">
+    <div class="card scroll"><table class="pt"><thead><tr><th class="m">Mês</th><th class="g">Gastos</th><th class="e">Entradas</th><th class="d">Diferença</th></tr></thead><tbody id="anoBody"></tbody><tfoot id="anoFoot"></tfoot></table></div>
+    <div class="card chart"><h3 id="chT">Panorama anual</h3><div class="lg"><span><i style="background:#e06666"></i>Gastos</span><span><i style="background:#6aa84f"></i>Entradas (salário do mês)</span></div><div class="pfig2"><svg id="panSvg" role="img" aria-label="Gráfico de linhas de gastos e entradas por mês"></svg></div></div>
+  </div>
 </section>
 </div>
 
@@ -460,9 +475,20 @@ function numsMes(){
 /* ---------- outras abas ---------- */
 function renderPanorama(){
   let T={sal:0,rec:0,gas:0,inv:0,saldo:0};
-  const B=(yr(cur)-2027)*12;$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.sal)}</td><td class="num">${brl(k.rec)}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.inv)}</td><td class="num ${k.saldo<0?'neg':'pos'}">${brl(k.saldo)}</td></tr>`}).join('');
-  $('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.sal)}</td><td class="num">${brl(T.rec)}</td><td class="num">${brl(T.gas)}</td><td class="num">${brl(T.inv)}</td><td class="num ${T.saldo<0?'neg':'pos'}">${brl(T.saldo)}</td></tr>`;
+  const B=(yr(cur)-2027)*12,G=[],E=[];$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];G.push(k.gas);E.push(k.sal);const d=k.sal-k.gas;return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.sal)}</td><td class="num ${d<0?'neg':'pos'}">${brl(d)}</td></tr>`}).join('');
+  panData={G,E};$('chT').textContent='Panorama '+yr(cur);drawPan();
+  const D=T.sal-T.gas;$('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.gas)}</td><td class="num">${brl(T.sal)}</td><td class="num ${D<0?'neg':'pos'}">${brl(D)}</td></tr>`;
 }
+let panData={G:[],E:[]};
+function drawPan(){const sv=$('panSvg');if(!sv)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const {G,E}=panData,mx=Math.max(1000,...G,...E),stp=mx>8000?2000:mx>4000?1000:500,top=Math.ceil(mx/stp)*stp;
+  const L=W<420?44:70,R=12,T0=10,Bt=W<420?30:44,cw=W-L-R,ch=H-T0-Bt,X=j=>L+cw*(j+.5)/12,Y=v=>T0+ch*(1-v/top);
+  let h='';for(let v=0;v<=top;v+=stp){const y=Y(v);h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${W<420?(v/1000)+'k':brl(v).replace(',00','')}</text>`}
+  MESES.forEach((n,j)=>{const x=X(j),y=H-Bt+14;h+=W<420?`<text x="${x}" y="${y}" text-anchor="middle">${n[0]}</text>`:`<text x="${x}" y="${y}" text-anchor="end" transform="rotate(-40 ${x} ${y})">${n.slice(0,3)}</text>`});
+  const path=a=>{const p=a.map((v,j)=>[X(j),Y(v)]);let d='M'+p[0];for(let k=0;k<p.length-1;k++){const p0=p[k-1]||p[k],p1=p[k],p2=p[k+1],p3=p[k+2]||p2;const c1=[p1[0]+(p2[0]-p0[0])/6,Math.min(T0+ch,Math.max(T0,p1[1]+(p2[1]-p0[1])/6))],c2=[p2[0]-(p3[0]-p1[0])/6,Math.min(T0+ch,Math.max(T0,p2[1]-(p3[1]-p1[1])/6))];d+=` C${c1} ${c2} ${p2}`}return d};
+  [[G,'#e06666','Gastos'],[E,'#6aa84f','Entradas']].forEach(([a,c,nm])=>{h+=`<path d="${path(a)}" fill="none" stroke="${c}" stroke-width="2.5"/>`;a.forEach((v,j)=>{h+=`<circle cx="${X(j)}" cy="${Y(v)}" r="5" fill="${c}" stroke="var(--card)" stroke-width="1.5"><title>${nm} ${MESES[j]}: ${brl(v)}</title></circle>`})});
+  sv.innerHTML=h}
+new ResizeObserver(()=>{if(view==='panorama')drawPan()}).observe(document.body);
 function renderMetas(full){
   let tot=0,alvo=0;
   const html=S.metas.map((t,j)=>{const g=t.ap.reduce((a,v)=>a+num(v),0);tot+=g;alvo+=num(t.alvo);const pc=num(t.alvo)?Math.min(100,g/num(t.alvo)*100):0;
