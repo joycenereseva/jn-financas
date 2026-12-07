@@ -157,7 +157,7 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 <section class="sec">
   <header><h2>Entradas · alunos</h2><div class="ebar"><button class="ebtn" id="bringEnt">Copiar alunos</button><button class="ebtn" id="packEnt">Remover linhas vazias</button></div><span class="sub" id="entCount"></span></header>
   <div class="ent">
-    <div><div class="egrid"><div class="card"><div class="gh"><b>SEG/QUA</b><span class="num" id="tg1"></span></div><div class="rows" id="entRows"></div></div><div class="card"><div class="gh"><b>TER/QUI</b><span class="num" id="tg2"></span></div><div class="rows" id="entRows2"></div></div></div><button class="more" id="entMore">Mostrar as 20 linhas</button></div>
+    <div><div class="egrid"><div class="card"><div class="gh"><b>SEG/QUA</b><span class="num" id="tg1"></span></div><div class="rows" id="entRows"></div></div><div class="card"><div class="gh"><b>TER/QUI</b><span class="num" id="tg2"></span></div><div class="rows" id="entRows2"></div></div></div><button class="more" id="entMore">+ Adicionar aluno</button></div>
     <div class="sal"><div class="card kpi dark">
       <div class="l" id="salLbl">Caixinha do próximo mês</div><div class="v num" id="salTot">R$ 0,00</div>
       <div class="bar" style="background:#ffffff22;margin-top:8px"><span id="salBar" style="background:#8fe3c4;width:0"></span></div>
@@ -441,7 +441,7 @@ const catOpts=sel=>CATL.map(([c])=>`<option${c===sel?' selected':''}>${esc(c)}</
 function renderMes(){
   const m=M(cur);
   if(!m.ent2)m.ent2=padE([]);let full=true;
-  const list=k=>{const a=m[k],n=showAll?a.length:Math.min(a.length,Math.max(8,a.reduce((x,e,i)=>e.n||e.v?i+2:x,0)));if(n<a.length)full=false;
+  const list=k=>{const a=m[k],n=showAll?a.length:Math.min(a.length,(a.reduce((x,e,i)=>e.n||e.v?i+1:x,0)||3));if(n<a.length)full=false;
     return a.slice(0,n).map((e,i)=>`<div class="r${e.p?' pg':''}" data-sw="${k}" data-i="${i}"><span class="h i" aria-label="Segure e arraste para mover">${i+1}</span><input class="fld" type="text" data-p="m.${cur}.${k}.${i}.n" value="${esc(e.n)}" placeholder="Aluno" aria-label="Aluno ${i+1}"><input class="fld" type="text" inputmode="decimal" data-money step="0.01" data-p="m.${cur}.${k}.${i}.v" value="${esc(e.v)}" placeholder="0,00" aria-label="Valor ${i+1}"><button class="chk${e.p?' on':''}" data-pay="${k}:${i}" aria-label="Pago" title="Pago?">✓</button></div>`).join('')};
   $('entRows').innerHTML=list('ent');$('entRows2').innerHTML=list('ent2');
   $('entMore').style.display=full?'none':'block';
