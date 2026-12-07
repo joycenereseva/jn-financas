@@ -73,6 +73,7 @@ input[type=number].fld,.fld[data-money]{text-align:right}
 @media(min-width:720px){.sal{top:12px}}
 .egrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(min-width:760px){.egrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:759px){.egrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}.egrid .card{padding:8px 4px;border-radius:14px}.egrid .rows{gap:3px}.egrid .r{grid-template-columns:12px minmax(0,1fr) 36px 24px;gap:2px}.egrid .r .fld{height:32px;font-size:12px;padding:0 4px;border-radius:7px}.egrid .r .fld[data-money]{padding:0 3px}.egrid .r .chk{width:24px;height:32px;font-size:11px;border-radius:7px}.egrid .r .h{min-height:32px;font-size:10px;justify-content:center}.egrid .r .h::before{display:none}.egrid .gh{flex-wrap:wrap;gap:0 6px;margin:0 2px 6px}.egrid .gh b{font-size:13px}.egrid .gh span{font-size:11px}}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}
 .gh b{font-size:15px;letter-spacing:.04em;color:var(--pet)}.gh span{font-size:13px;color:var(--mute)}
 .rows{display:grid;gap:4px}
@@ -528,9 +529,12 @@ function renderCats(){$('catDef').innerHTML=CATL.map(([n,e,d])=>`<div class="it"
 function renderCfg(){['p0','p1','p2'].forEach((id,i)=>{if(document.activeElement!==$(id))$(id).value=S.pct[i]});const s=S.pct.reduce((a,b)=>a+b,0);$('pctMsg').textContent=s===100?'':`Soma atual: ${s}%. Ajuste para 100%.`;if(document.activeElement!==$('bk'))$('bk').value=JSON.stringify(S)}
 
 const parseBR=v=>{let s=String(v??'').replace(/R\$|\s/g,'');if(!s)return '';if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if((s.match(/\./g)||[]).length>1||/\.\d{3}$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?String(Math.round(n*100)/100):''};
-function fmtMoney(){document.querySelectorAll('input[data-money]').forEach(i=>{if(i!==document.activeElement){const p=parseBR(i.value);i.value=p===''?'':brl(num(p))}})}
+const NARROW=matchMedia('(max-width:759px)');
+const dispM=(el,n)=>(NARROW.matches&&el.closest('.egrid'))?n.toLocaleString('pt-BR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}):brl(n);
+function fmtMoney(){document.querySelectorAll('input[data-money]').forEach(i=>{if(i!==document.activeElement){const p=parseBR(i.value);i.value=p===''?'':dispM(i,num(p))}})}
+try{NARROW.addEventListener('change',fmtMoney)}catch(x){}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.money!==undefined){const p=parseBR(t.value);t.value=p===''?'':p.replace('.',',')}});
-document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.money!==undefined){const p=parseBR(t.value);t.value=p===''?'':brl(num(p))}});
+document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.money!==undefined){const p=parseBR(t.value);t.value=p===''?'':dispM(t,num(p))}});
 function render(full=true){
   if(view==='mes'){if(full)renderMes();numsMes()}
   else if(view==='panorama')renderPanorama();
