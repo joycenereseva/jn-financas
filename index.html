@@ -245,6 +245,32 @@ tr.go{cursor:pointer}tr.go:hover td{background:var(--soft)}
     <div class="card scroll"><table class="pt"><thead><tr><th class="m">Mês</th><th class="g">Gastos</th><th class="e">Entradas</th><th class="d">Diferença</th></tr></thead><tbody id="anoBody"></tbody><tfoot id="anoFoot"></tfoot></table></div>
     <div class="card chart"><h3 id="chT">Panorama anual</h3><div class="lg"><span><i style="background:#e06666"></i>Gastos</span><span><i style="background:#6aa84f"></i>Entradas (salário do mês)</span></div><div class="pfig2"><svg id="panSvg" role="img" aria-label="Gráfico de linhas de gastos e entradas por mês"></svg></div></div>
   </div>
+  <style>
+.grw{margin-top:14px}
+.grw h3{font-size:18px;margin:0 0 2px}
+.gk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+@media(min-width:720px){.gk{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.gk>div{background:var(--soft);border-radius:12px;padding:10px}
+.gk .l{font-size:12px;color:var(--mute)}.gk .v{font-size:clamp(16px,4.6vw,21px);font-weight:700}.gk .s{font-size:12px;color:var(--mute)}
+.gk .v.up{color:#2f8f6b}.gk .v.dn{color:var(--coral)}
+.gfig{position:relative;height:clamp(230px,38vw,340px)}.gfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gfig text{font:11px "DM Sans",sans-serif;fill:var(--mute)}
+.gfig rect.b{cursor:default}
+.gread{margin:10px 0 0;padding-left:18px;font-size:14px;display:grid;gap:3px}
+.gvar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;font-size:12.5px;margin-top:10px}
+@media(min-width:720px){.gvar{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.gvar span{display:flex;justify-content:space-between;gap:4px;border-bottom:1px dotted var(--line);padding:2px 0}
+.gvar b{font-weight:500;color:var(--mute)}
+</style>
+  <div class="card grw" id="grw">
+    <h3 id="grT">Crescimento ou queda</h3>
+    <span class="sub" id="grSub">Salário de cada mês comparado com o ano anterior</span>
+    <div class="gk" id="grK"></div>
+    <div class="lg"><span id="grLpw"><i style="background:#a9bfc2"></i><span id="grLp">Ano anterior</span></span><span><i style="background:#1a6973"></i><span id="grLc">Ano atual</span></span></div>
+    <div class="gfig"><svg id="grSvg" role="img" aria-label="Gráfico de barras do salário por mês, ano atual comparado com o ano anterior"></svg></div>
+    <div class="gvar" id="grVar"></div>
+    <ul class="gread" id="grRead"></ul>
+  </div>
 </section>
 </div>
 
@@ -490,7 +516,7 @@ function numsMes(){
 function renderPanorama(){
   let T={sal:0,rec:0,gas:0,inv:0,saldo:0};
   const B=(yr(cur)-2027)*12,G=[],E=[];$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];G.push(k.gas);E.push(k.sal);const d=k.sal-k.gas;return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.sal)}</td><td class="num ${d<0?'neg':'pos'}">${brl(d)}</td></tr>`}).join('');
-  panData={G,E};$('chT').textContent='Panorama '+yr(cur);drawPan();
+  panData={G,E};$('chT').textContent='Panorama '+yr(cur);drawPan();renderGrow();
   const D=T.sal-T.gas;$('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.gas)}</td><td class="num">${brl(T.sal)}</td><td class="num ${D<0?'neg':'pos'}">${brl(D)}</td></tr>`;
 }
 let panData={G:[],E:[]};
@@ -503,6 +529,47 @@ function drawPan(){const sv=$('panSvg');if(!sv)return;const W=sv.clientWidth,H=s
   [[G,'#e06666','Gastos'],[E,'#6aa84f','Entradas']].forEach(([a,c,nm])=>{h+=`<path d="${path(a)}" fill="none" stroke="${c}" stroke-width="2.5"/>`;a.forEach((v,j)=>{h+=`<circle cx="${X(j)}" cy="${Y(v)}" r="5" fill="${c}" stroke="var(--card)" stroke-width="1.5"><title>${nm} ${MESES[j]}: ${brl(v)}</title></circle>`})});
   sv.innerHTML=h}
 new ResizeObserver(()=>{if(view==='panorama')drawPan()}).observe(document.body);
+/* ---------- crescimento ou queda (fim do panorama) ---------- */
+let grData=null;
+const grPct=v=>(v>0?'+':'')+v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+function renderGrow(){
+  const Y=yr(cur),B=(Y-2027)*12,hasP=B-12>=AMIN;
+  const C=MESES.map((n,j)=>calc(B+j).sal),P=MESES.map((n,j)=>hasP?calc(B-12+j).sal:0);
+  grData={C,P,Y};
+  $('grT').textContent='Crescimento ou queda · '+Y;$('grLc').textContent=Y;$('grLp').textContent=Y-1;$('grLpw').hidden=!P.some(v=>v>0);
+  const idx=C.map((v,j)=>j).filter(j=>C[j]>0);
+  const k=$('grK'),rd=[];
+  if(!idx.length){k.innerHTML='<div style="grid-column:1/-1"><div class="s">Ainda não há salário lançado em '+Y+'.</div></div>';$('grVar').innerHTML='';$('grRead').innerHTML='';drawGrow();return}
+  const hi=idx.reduce((a,j)=>C[j]>C[a]?j:a,idx[0]),lo=idx.reduce((a,j)=>C[j]<C[a]?j:a,idx[0]);
+  const avg=idx.reduce((a,j)=>a+C[j],0)/idx.length;
+  const both=idx.filter(j=>P[j]>0),sc=both.reduce((a,j)=>a+C[j],0),sp=both.reduce((a,j)=>a+P[j],0);
+  const yoy=sp?(sc-sp)/sp*100:null;
+  k.innerHTML=`<div><div class="l">Maior salário</div><div class="v num">${brl(C[hi])}</div><div class="s">${MESES[hi]}</div></div>
+  <div><div class="l">Menor salário</div><div class="v num">${brl(C[lo])}</div><div class="s">${MESES[lo]}</div></div>
+  <div><div class="l">Média mensal</div><div class="v num">${brl(avg)}</div><div class="s">${idx.length} ${idx.length>1?'meses':'mês'} com salário</div></div>
+  <div><div class="l">${Y} vs ${Y-1}</div><div class="v num ${yoy==null?'':yoy>=0?'up':'dn'}">${yoy==null?'—':(yoy>=0?'▲ ':'▼ ')+grPct(yoy)}</div><div class="s">${yoy==null?'Sem dados de '+(Y-1)+' para comparar':'nos '+both.length+' '+(both.length>1?'meses':'mês')+' com dados nos dois anos'}</div></div>`;
+  $('grVar').innerHTML=both.length?MESES.map((n,j)=>{if(!(C[j]>0&&P[j]>0))return '';const v=(C[j]-P[j])/P[j]*100;return `<span><b>${n.slice(0,3)}</b><span class="num ${v>=0?'pos':'neg'}">${v>=0?'▲':'▼'} ${grPct(v)}</span></span>`}).join(''):'';
+  if(C[hi]!==C[lo])rd.push(`Diferença entre o melhor e o pior mês: <b class="num">${brl(C[hi]-C[lo])}</b> (${MESES[lo]} rendeu ${Math.round(C[lo]/C[hi]*100)}% de ${MESES[hi]}).`);
+  const below=idx.filter(j=>C[j]<avg*.9).map(j=>MESES[j]);
+  if(below.length&&below.length<idx.length)rd.push(`Meses mais de 10% abaixo da média: <b>${below.join(', ')}</b>. Planeje gastos maiores longe deles.`);
+  if(yoy!=null){rd.push(yoy>=0?`Salário <b>${grPct(yoy)}</b> em relação a ${Y-1} nos meses comparáveis (${brl(sc-sp)} a mais).`:`Salário <b>${grPct(yoy)}</b> em relação a ${Y-1} nos meses comparáveis (${brl(sp-sc)} a menos).`);
+    const ch=both.map(j=>[j,C[j]-P[j]]).sort((a,b)=>a[1]-b[1]);if(ch.length>1){const up=ch[ch.length-1],dn=ch[0];if(up[1]>0)rd.push(`Maior crescimento: <b>${MESES[up[0]]}</b> (+${brl(up[1])}).`);if(dn[1]<0)rd.push(`Maior queda: <b>${MESES[dn[0]]}</b> (${brl(dn[1])}).`)}}
+  $('grRead').innerHTML=rd.map(t=>`<li>${t}</li>`).join('');
+  drawGrow();
+}
+function drawGrow(){const sv=$('grSvg');if(!sv||!grData)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const {C,P,Y}=grData,mx=Math.max(1000,...C,...P),stp=mx>8000?2000:mx>4000?1000:500,top=Math.ceil(mx/stp)*stp;
+  const L=W<420?34:62,R=8,T0=8,Bt=22,cw=W-L-R,ch=H-T0-Bt,slot=cw/12,bw=Math.max(3,Math.min(18,(slot-6)/2)),Y0=T0+ch,Yv=v=>T0+ch*(1-v/top);
+  const idx=C.map((v,j)=>j).filter(j=>C[j]>0),hi=idx.length?idx.reduce((a,j)=>C[j]>C[a]?j:a,idx[0]):-1,lo=idx.length?idx.reduce((a,j)=>C[j]<C[a]?j:a,idx[0]):-1;
+  const bar=(x,v,c,t)=>{if(!(v>0))return '';const y=Yv(v),h=Y0-y,r=Math.min(4,bw/2,h);return `<path class="b" d="M${x} ${Y0}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+bw-r}Q${x+bw} ${y} ${x+bw} ${y+r}V${Y0}Z" fill="${c}"><title>${t}</title></path>`};
+  let h='';for(let v=0;v<=top;v+=stp){const y=Yv(v);h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${W<420?(v/1000)+'k':brl(v).replace(',00','')}</text>`}
+  MESES.forEach((n,j)=>{const cx=L+slot*(j+.5),xp=cx-bw-1,xc=cx+1;
+    h+=bar(xp,P[j],'#a9bfc2',`${n} ${Y-1}: ${brl(P[j])}`)+bar(xc,C[j],'#1a6973',`${n} ${Y}: ${brl(C[j])}`+(P[j]>0&&C[j]>0?` (${grPct((C[j]-P[j])/P[j]*100)})`:''));
+    h+=`<text x="${cx}" y="${H-6}" text-anchor="middle"${j===hi||j===lo?' style="font-weight:700;fill:var(--ink)"':''}>${W<420?n[0]:n.slice(0,3)}</text>`;
+    if((j===hi||j===lo)&&hi!==lo)h+=`<text x="${xc+bw/2}" y="${Yv(C[j])-5}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">${j===hi?'▲':'▼'}</text>`});
+  h+=`<line x1="${L}" x2="${W-R}" y1="${Y0}" y2="${Y0}" stroke="var(--mute)"/>`;
+  sv.innerHTML=h}
+new ResizeObserver(()=>{if(view==='panorama')drawGrow()}).observe(document.body);
 function renderMetas(full){
   let tot=0,alvo=0;
   const html=S.metas.map((t,j)=>{const g=t.ap.reduce((a,v)=>a+num(v),0);tot+=g;alvo+=num(t.alvo);const pc=num(t.alvo)?Math.min(100,g/num(t.alvo)*100):0;
