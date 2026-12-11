@@ -430,7 +430,7 @@ S=mig3(migrate(S));S.cx=S.cx||{};
 const M=i=>S.m[i]||(S.m[i]=blankMonth());
 const invOf=i=>{const o=S.inv[i]||{};return num(o.r)+num(o.f)+num(o.v)};
 
-/* salários de 2026 vindos da planilha (coluna Entradas); usados só quando o mês não tem dado no app */
+/* salários de 2026 vindos da planilha (coluna Entradas), usados só quando o mês não tem dado no app */
 const HIST={'-12':3117.24,'-11':2959,'-10':3740,'-9':3934,'-8':4466,'-7':3552,'-6':3705,'-5':3360,'-4':3180,'-3':3970,'-2':4970};
 function calc(i){
   const m=S.m[i]||blankMonth(),all=[...m.fix,...m.vr];
