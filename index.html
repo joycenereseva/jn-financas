@@ -430,10 +430,12 @@ S=mig3(migrate(S));S.cx=S.cx||{};
 const M=i=>S.m[i]||(S.m[i]=blankMonth());
 const invOf=i=>{const o=S.inv[i]||{};return num(o.r)+num(o.f)+num(o.v)};
 
+/* salários de 2026 vindos da planilha (coluna Entradas); usados só quando o mês não tem dado no app */
+const HIST={'-12':3117.24,'-11':2959,'-10':3740,'-9':3934,'-8':4466,'-7':3552,'-6':3705,'-5':3360,'-4':3180,'-3':3970,'-2':4970};
 function calc(i){
   const m=S.m[i]||blankMonth(),all=[...m.fix,...m.vr];
   const prev=allEnt(m).reduce((a,e)=>a+num(e.v),0),rec=allEnt(m).reduce((a,e)=>a+(e.p?num(e.v):0),0);
-  const pm=S.m[i-1],sal=hasEnt(pm)?allEnt(pm).reduce((a,e)=>a+(e.p?num(e.v):0),0):num((S.cx||{})[i]);
+  const pm=S.m[i-1],cxv=(S.cx||{})[i],sal=hasEnt(pm)?allEnt(pm).reduce((a,e)=>a+(e.p?num(e.v):0),0):(cxv!=null&&cxv!==''?num(cxv):(HIST[i]||0));
   const tf=m.fix.reduce((a,e)=>a+num(e.v),0),tv=m.vr.reduce((a,e)=>a+num(e.v),0);
   const ess=all.filter(e=>!CATS[e.c]).reduce((a,e)=>a+num(e.v),0),des=all.filter(e=>CATS[e.c]===1).reduce((a,e)=>a+num(e.v),0);
   const inv=invOf(i),byCat={};all.forEach(e=>byCat[e.c]=(byCat[e.c]||0)+num(e.v));
@@ -487,7 +489,7 @@ function numsMes(){
   $('cxLbl').textContent='Salário de '+mn(cur);
   $('cxVal').textContent=brl(c.sal);
   $('cxFlow').innerHTML=`<span>Recebido em <b>${esc(pv.toLowerCase())}</b></span><span>→</span><span>paga <b>${esc(mn(cur).toLowerCase())}</b></span><span>·</span><span>Recebido agora → paga <b>${esc(nx.toLowerCase())}</b></span>`;
-  const noPrev=!hasEnt(S.m[cur-1]);$('cxIn').hidden=!noPrev;$('cxQ').textContent='Quanto recebi em '+pv.toLowerCase()+' (salário de '+mn(cur).toLowerCase()+')';if(noPrev&&document.activeElement!==$('cx0'))$('cx0').value=S.cx[cur]??'';
+  const noPrev=!hasEnt(S.m[cur-1]);$('cxIn').hidden=!noPrev;$('cxQ').textContent='Quanto recebi em '+pv.toLowerCase()+' (salário de '+mn(cur).toLowerCase()+')';if(noPrev&&document.activeElement!==$('cx0'))$('cx0').value=S.cx[cur]??(HIST[cur]!=null?String(HIST[cur]):'');
   const m=M(cur);$('entCount').textContent=`${allEnt(m).filter(e=>e.n).length} alunos · ${allEnt(m).filter(e=>e.p).length} pagos`;
   [['ent','tg1'],['ent2','tg2']].forEach(([k,id])=>{const a=(m[k]||[]).filter(e=>e.n||num(e.v));$(id).textContent=a.length?a.length+' · '+brl(a.reduce((x,e)=>x+num(e.v),0)):''});
   $('tFix').textContent=brl(c.tf);{const sb=[...M(cur).fix,...M(cur).vr].filter(e=>e.c==='Assinaturas'&&(e.n||num(e.v)));$('tSub').textContent=brl(sb.reduce((a,e)=>a+num(e.v),0))+' /mês';$('tSubL').textContent=sb.length?sb.map(e=>e.n||'sem nome').join(' · '):'Nenhuma assinatura neste mês.'}$('tVar').textContent=brl(c.tv);$('tGas').textContent=brl(c.gas);
@@ -550,6 +552,8 @@ function renderGrow(){
   <div><div class="l">${Y} vs ${Y-1}</div><div class="v num ${yoy==null?'':yoy>=0?'up':'dn'}">${yoy==null?'—':(yoy>=0?'▲ ':'▼ ')+grPct(yoy)}</div><div class="s">${yoy==null?'Sem dados de '+(Y-1)+' para comparar':'nos '+both.length+' '+(both.length>1?'meses':'mês')+' com dados nos dois anos'}</div></div>`;
   $('grVar').innerHTML=both.length?MESES.map((n,j)=>{if(!(C[j]>0&&P[j]>0))return '';const v=(C[j]-P[j])/P[j]*100;return `<span><b>${n.slice(0,3)}</b><span class="num ${v>=0?'pos':'neg'}">${v>=0?'▲':'▼'} ${grPct(v)}</span></span>`}).join(''):'';
   if(C[hi]!==C[lo])rd.push(`Diferença entre o melhor e o pior mês: <b class="num">${brl(C[hi]-C[lo])}</b> (${MESES[lo]} rendeu ${Math.round(C[lo]/C[hi]*100)}% de ${MESES[hi]}).`);
+  {const h1=idx.filter(j=>j<6),h2=idx.filter(j=>j>=6);if(h1.length&&h2.length){const a1=h1.reduce((a,j)=>a+C[j],0)/h1.length,a2=h2.reduce((a,j)=>a+C[j],0)/h2.length,v=(a2-a1)/a1*100;rd.push(`Média do 2º semestre ${brl(a2)} contra ${brl(a1)} no 1º: <b>${v>=0?'crescimento':'queda'} de ${grPct(Math.abs(v)).replace('+','')}</b>.`)}
+   const f=idx[0],l=idx[idx.length-1];if(l>f){const v=(C[l]-C[f])/C[f]*100;rd.push(`De ${MESES[f]} a ${MESES[l]}: <b>${grPct(v)}</b> (${brl(C[f])} → ${brl(C[l])}).`)}}
   const below=idx.filter(j=>C[j]<avg*.9).map(j=>MESES[j]);
   if(below.length&&below.length<idx.length)rd.push(`Meses mais de 10% abaixo da média: <b>${below.join(', ')}</b>. Planeje gastos maiores longe deles.`);
   if(yoy!=null){rd.push(yoy>=0?`Salário <b>${grPct(yoy)}</b> em relação a ${Y-1} nos meses comparáveis (${brl(sc-sp)} a mais).`:`Salário <b>${grPct(yoy)}</b> em relação a ${Y-1} nos meses comparáveis (${brl(sp-sc)} a menos).`);
