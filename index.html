@@ -242,7 +242,7 @@ tr.go{cursor:pointer}tr.go:hover td{background:var(--soft)}
 .pfig2 text{font:11px "DM Sans",sans-serif;fill:var(--mute)}
 </style>
   <div class="pan">
-    <div class="card scroll"><table class="pt"><thead><tr><th class="m">Mês</th><th class="g">Gastos</th><th class="e">Entradas</th><th class="d">Diferença</th></tr></thead><tbody id="anoBody"></tbody><tfoot id="anoFoot"></tfoot></table></div>
+    <div class="card scroll"><table class="pt"><thead><tr><th class="m">Mês</th><th class="e">Entradas</th><th class="g">Gastos</th><th class="d">Diferença</th></tr></thead><tbody id="anoBody"></tbody><tfoot id="anoFoot"></tfoot></table></div>
     <div class="card chart"><h3 id="chT">Panorama anual</h3><div class="lg"><span><i style="background:#e06666"></i>Gastos</span><span><i style="background:#6aa84f"></i>Entradas (salário do mês)</span></div><div class="pfig2"><svg id="panSvg" role="img" aria-label="Gráfico de linhas de gastos e entradas por mês"></svg></div></div>
   </div>
   <style>
@@ -529,9 +529,9 @@ function numsMes(){
 /* ---------- outras abas ---------- */
 function renderPanorama(){
   let T={sal:0,rec:0,gas:0,inv:0,saldo:0};
-  const B=(yr(cur)-2027)*12,G=[],E=[];$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];G.push(k.gas);E.push(k.sal);const d=k.sal-k.gas;return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.sal)}</td><td class="num ${d<0?'neg':'pos'}">${brl(d)}</td></tr>`}).join('');
+  const B=(yr(cur)-2027)*12,G=[],E=[];$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];G.push(k.gas);E.push(k.sal);const d=k.sal-k.gas;return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.sal)}</td><td class="num">${brl(k.gas)}</td><td class="num ${d<0?'neg':'pos'}">${brl(d)}</td></tr>`}).join('');
   panData={G,E};$('chT').textContent='Panorama '+yr(cur);drawPan();renderGrow();renderSpend();
-  const D=T.sal-T.gas;$('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.gas)}</td><td class="num">${brl(T.sal)}</td><td class="num ${D<0?'neg':'pos'}">${brl(D)}</td></tr>`;
+  const D=T.sal-T.gas;$('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.sal)}</td><td class="num">${brl(T.gas)}</td><td class="num ${D<0?'neg':'pos'}">${brl(D)}</td></tr>`;
 }
 let panData={G:[],E:[]};
 function drawPan(){const sv=$('panSvg');if(!sv)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
