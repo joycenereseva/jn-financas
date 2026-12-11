@@ -271,6 +271,15 @@ tr.go{cursor:pointer}tr.go:hover td{background:var(--soft)}
     <div class="gvar" id="grVar"></div>
     <ul class="gread" id="grRead"></ul>
   </div>
+  <div class="card grw" id="gsw">
+    <h3 id="gsT">Gastos e sobra</h3>
+    <span class="sub">Quanto do salário de cada mês foi gasto e quanto sobrou</span>
+    <div class="gk" id="gsK"></div>
+    <div class="lg"><span><i style="background:#1a6973"></i>Sobrou</span><span><i style="background:#e86a4f"></i>Faltou</span><span style="margin-left:auto">% = parte do salário gasta</span></div>
+    <div class="gfig"><svg id="gsSvg" role="img" aria-label="Gráfico de barras da sobra de cada mês (salário menos gastos)"></svg></div>
+    <ul class="gread" id="gsRead"></ul>
+    <p class="sub" id="gsNote" style="margin:10px 0 0;padding:10px;border-radius:12px;background:var(--soft);font-size:13px" hidden></p>
+  </div>
 </section>
 </div>
 
@@ -431,6 +440,8 @@ const M=i=>S.m[i]||(S.m[i]=blankMonth());
 const invOf=i=>{const o=S.inv[i]||{};return num(o.r)+num(o.f)+num(o.v)};
 
 /* salários de 2026 vindos da planilha (coluna Entradas), usados só quando o mês não tem dado no app */
+/* gastos (saídas) de 2026 vindos da planilha (Total de gastos); usados só quando o mês não tem gasto no app */
+const HISTG={'-11':1805.11,'-10':2611.16,'-9':2221.22,'-8':3750.53,'-7':1893.87,'-6':1638.13,'-5':1506.72,'-4':1719.34,'-3':1507.98,'-2':1787.83};
 const HIST={'-12':3117.24,'-11':2959,'-10':3740,'-9':3934,'-8':4466,'-7':3552,'-6':3705,'-5':3360,'-4':3180,'-3':3970,'-2':4970};
 function calc(i){
   const m=S.m[i]||blankMonth(),all=[...m.fix,...m.vr];
@@ -439,7 +450,8 @@ function calc(i){
   const tf=m.fix.reduce((a,e)=>a+num(e.v),0),tv=m.vr.reduce((a,e)=>a+num(e.v),0);
   const ess=all.filter(e=>!CATS[e.c]).reduce((a,e)=>a+num(e.v),0),des=all.filter(e=>CATS[e.c]===1).reduce((a,e)=>a+num(e.v),0);
   const inv=invOf(i),byCat={};all.forEach(e=>byCat[e.c]=(byCat[e.c]||0)+num(e.v));
-  return {sal,prev,rec,tf,tv,gas:tf+tv,ess,des,inv,saldo:sal-tf-tv-inv,byCat};
+  const hg=tf+tv>0?0:(HISTG[i]||0);
+  return {sal,prev,rec,tf,tv,gas:tf+tv+hg,ess,des,inv,saldo:sal-tf-tv-hg-inv,byCat,hist:hg>0||(!hasEnt(pm)&&(cxv==null||cxv==='')&&HIST[i]!=null)};
 }
 
 /* ---------- abas ---------- */
@@ -518,7 +530,7 @@ function numsMes(){
 function renderPanorama(){
   let T={sal:0,rec:0,gas:0,inv:0,saldo:0};
   const B=(yr(cur)-2027)*12,G=[],E=[];$('anoBody').innerHTML=MESES.map((n,j)=>{const i=B+j,k=calc(i);for(const x in T)T[x]+=k[x];G.push(k.gas);E.push(k.sal);const d=k.sal-k.gas;return `<tr class="go" data-month="${i}"><td>${n}</td><td class="num">${brl(k.gas)}</td><td class="num">${brl(k.sal)}</td><td class="num ${d<0?'neg':'pos'}">${brl(d)}</td></tr>`}).join('');
-  panData={G,E};$('chT').textContent='Panorama '+yr(cur);drawPan();renderGrow();
+  panData={G,E};$('chT').textContent='Panorama '+yr(cur);drawPan();renderGrow();renderSpend();
   const D=T.sal-T.gas;$('anoFoot').innerHTML=`<tr><td>Total</td><td class="num">${brl(T.gas)}</td><td class="num">${brl(T.sal)}</td><td class="num ${D<0?'neg':'pos'}">${brl(D)}</td></tr>`;
 }
 let panData={G:[],E:[]};
@@ -574,6 +586,46 @@ function drawGrow(){const sv=$('grSvg');if(!sv||!grData)return;const W=sv.client
   h+=`<line x1="${L}" x2="${W-R}" y1="${Y0}" y2="${Y0}" stroke="var(--mute)"/>`;
   sv.innerHTML=h}
 new ResizeObserver(()=>{if(view==='panorama')drawGrow()}).observe(document.body);
+/* ---------- gastos e sobra (fim do panorama) ---------- */
+let gsData=null;
+function renderSpend(){
+  const Y=yr(cur),B=(Y-2027)*12,K=MESES.map((n,j)=>calc(B+j)),G=K.map(k=>k.gas),E=K.map(k=>k.sal);
+  const idx=G.map((v,j)=>j).filter(j=>G[j]>0&&E[j]>0);
+  gsData={G,E,idx};$('gsT').textContent='Gastos e sobra · '+Y;
+  const k=$('gsK'),rd=[];
+  const hist=K.some(x=>x.hist);$('gsNote').hidden=!hist;
+  if(hist)$('gsNote').innerHTML='<b>Atenção à qualidade dos dados de '+Y+':</b> estes valores vieram da planilha antiga, e alguns meses não foram preenchidos por completo. Há meses com salário abaixo do que você realmente recebeu e meses sem gastos variáveis lançados. Por isso a sobra aparece maior do que a real. Leia como tendência, não como valor exato.';
+  if(!idx.length){k.innerHTML='<div style="grid-column:1/-1"><div class="s">Ainda não há meses com salário e gastos lançados em '+Y+'.</div></div>';$('gsRead').innerHTML='';drawSpend();return}
+  const hi=idx.reduce((a,j)=>G[j]>G[a]?j:a,idx[0]),lo=idx.reduce((a,j)=>G[j]<G[a]?j:a,idx[0]);
+  const sg=idx.reduce((a,j)=>a+G[j],0),se=idx.reduce((a,j)=>a+E[j],0),avg=sg/idx.length,pc=sg/se*100;
+  k.innerHTML=`<div><div class="l">Maior gasto</div><div class="v num">${brl(G[hi])}</div><div class="s">${MESES[hi]}</div></div>
+  <div><div class="l">Menor gasto</div><div class="v num">${brl(G[lo])}</div><div class="s">${MESES[lo]}</div></div>
+  <div><div class="l">Gasto médio</div><div class="v num">${brl(avg)}</div><div class="s">${idx.length} ${idx.length>1?'meses':'mês'} com dados</div></div>
+  <div><div class="l">Salário gasto</div><div class="v num ${pc>90?'dn':''}">${pc.toLocaleString('pt-BR',{maximumFractionDigits:0})}%</div><div class="s">sobra média ${brl((se-sg)/idx.length)}/mês</div></div>`;
+  const pj=j=>G[j]/E[j]*100,worst=idx.reduce((a,j)=>pj(j)>pj(a)?j:a,idx[0]);
+  rd.push(`Mês mais apertado: <b>${MESES[worst]}</b>, com ${Math.round(pj(worst))}% do salário gasto (sobrou ${brl(E[worst]-G[worst])}).`);
+  const neg=idx.filter(j=>G[j]>E[j]).map(j=>MESES[j]);
+  rd.push(neg.length?`Gastou mais do que ganhou em: <b>${neg.join(', ')}</b>.`:'Em nenhum mês os gastos passaram do salário.');
+  const h1=idx.filter(j=>j<6),h2=idx.filter(j=>j>=6);
+  if(h1.length&&h2.length){const a1=h1.reduce((a,j)=>a+G[j],0)/h1.length,a2=h2.reduce((a,j)=>a+G[j],0)/h2.length,v=(a2-a1)/a1*100;rd.push(`Gasto médio do 2º semestre ${brl(a2)} contra ${brl(a1)} no 1º: <b>${v>=0?'subiu':'caiu'} ${Math.abs(v).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</b>.`)}
+  const miss=MESES.map((n,j)=>j).filter(j=>E[j]>0&&!(G[j]>0)).map(j=>MESES[j]);
+  if(miss.length)rd.push(`Sem gastos lançados: <b>${miss.join(', ')}</b>. ${miss.length>1?'Esses meses ficaram':'Esse mês ficou'} fora da conta.`);
+  $('gsRead').innerHTML=rd.map(t=>`<li>${t}</li>`).join('');
+  drawSpend();
+}
+function drawSpend(){const sv=$('gsSvg');if(!sv||!gsData)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const {G,E,idx}=gsData,S2=MESES.map((n,j)=>idx.includes(j)?E[j]-G[j]:0);
+  const mx=Math.max(500,...S2.map(Math.abs)),stp=mx>4000?1000:mx>2000?500:250,top=Math.ceil(mx/stp)*stp,neg=S2.some(v=>v<0)?top:0;
+  const L=W<420?34:62,R=8,T0=16,Bt=22,cw=W-L-R,ch=H-T0-Bt,slot=cw/12,bw=Math.max(6,Math.min(28,slot-8)),Yv=v=>T0+ch*(top-v)/(top+neg),Y0=Yv(0);
+  let h='';for(let v=-neg;v<=top;v+=stp){v=v||0;const y=Yv(v);h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${W<420?(v/1000).toLocaleString('pt-BR')+'k':brl(v).replace(',00','')}</text>`}
+  MESES.forEach((n,j)=>{const cx=L+slot*(j+.5),x=cx-bw/2,v=S2[j];
+    if(idx.includes(j)){const y=Yv(v),r=Math.min(4,bw/2,Math.abs(Y0-y));const d=v>=0?`M${x} ${Y0}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+bw-r}Q${x+bw} ${y} ${x+bw} ${y+r}V${Y0}Z`:`M${x} ${Y0}V${y-r}Q${x} ${y} ${x+r} ${y}H${x+bw-r}Q${x+bw} ${y} ${x+bw} ${y-r}V${Y0}Z`;
+      h+=`<path d="${d}" fill="${v>=0?'#1a6973':'#e86a4f'}"><title>${n}: salário ${brl(E[j])} · gastos ${brl(G[j])} · ${v>=0?'sobrou':'faltou'} ${brl(Math.abs(v))}</title></path>`;
+      if(W>=420||j%2===0)h+=`<text x="${cx}" y="${(v>=0?Yv(v)-4:Yv(v)+12)}" text-anchor="middle" style="fill:var(--ink)">${Math.round(G[j]/E[j]*100)}%</text>`}
+    h+=`<text x="${cx}" y="${H-6}" text-anchor="middle">${W<420?n[0]:n.slice(0,3)}</text>`});
+  h+=`<line x1="${L}" x2="${W-R}" y1="${Y0}" y2="${Y0}" stroke="var(--mute)"/>`;
+  sv.innerHTML=h}
+new ResizeObserver(()=>{if(view==='panorama')drawSpend()}).observe(document.body);
 function renderMetas(full){
   let tot=0,alvo=0;
   const html=S.metas.map((t,j)=>{const g=t.ap.reduce((a,v)=>a+num(v),0);tot+=g;alvo+=num(t.alvo);const pc=num(t.alvo)?Math.min(100,g/num(t.alvo)*100):0;
